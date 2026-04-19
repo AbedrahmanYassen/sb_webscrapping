@@ -15,7 +15,7 @@ def scrape_google_maps(search_query):
             sb.click('button[aria-label="Accept all"]')
         results_selector = 'div[role="feed"]'
         print("Failed Here : 2")
-        for _ in range(20): 
+        for _ in range(3): 
             sb.execute_script(f"document.querySelector('{results_selector}').scrollBy(0, 2000);")
             sb.sleep(2) 
         print("Failed Here : 3")
@@ -26,16 +26,30 @@ def scrape_google_maps(search_query):
         
         print("Failed Here : 4")
         scraped_data = []
+        name = ""
+        location = ""
+        phone = ""
         for link in listings:
             try :
+                # link.click()
+                # name = link.get_attribute("aria-label").split("·")[0].strip()
+                # sb.wait_for_text(name, "h1.DUwDvf.lfPIob", timeout=50)
+                # name = sb.get_text("h1.DUwDvf.lfPIob")
+                full_label = link.get_attribute("aria-label")
+                name_from_list = full_label.split("·")[0].strip()
+                name = name_from_list 
+                mobile  = link.get_attribute("span.UsdlK")
+                location = ""
+                old_title = sb.get_text("h1.DUwDvf.lfPIob") if sb.is_element_present("h1.DUwDvf.lfPIob") else ""
                 link.click()
-                name = link.get_attribute("aria-label").split("·")[0].strip()
-                sb.wait_for_text(name, "h1.DUwDvf.lfPIob", timeout=50)
-                name = sb.get_text("h1.DUwDvf.lfPIob")
+                sb.wait_for_element_not_visible(f'h1:contains("{old_title}")', timeout=5)
+                sb.wait_for_element_visible("h1.DUwDvf.lfPIob", timeout=10)
+                actual_name = sb.get_text("h1.DUwDvf.lfPIob")
+                print(f"Successfully loaded: {actual_name}")
                 target_selector = ".Io6YTe.fontBodyMedium.kR99db.fdkmkc"
                 details_elements = sb.find_elements(target_selector)
                 extracted_details = [el.text for el in details_elements]
-                print(f"Name: {name}")
+                # print(f"Name: {name}")
                 location = extracted_details[0] if len(extracted_details) > 0 else "N/A"
                 if len(extracted_details) > 1 and clean_and_check(extracted_details[1]):
                     phone = extracted_details[1]
@@ -45,9 +59,9 @@ def scrape_google_maps(search_query):
                 print(f"Phone: {phone}")
                 print("-" * 40)
 
-                if name:
+                if actual_name:
                     scraped_data.append({
-                        "name": name,
+                        "name": actual_name,
                         "location": location,
                         "phone": phone,
                     })
